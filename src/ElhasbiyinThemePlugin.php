@@ -1,0 +1,473 @@
+<?php
+
+namespace Elhasbiyin\FilamentTheme;
+
+use Closure;
+use Elhasbiyin\FilamentTheme\Pages\Login;
+use Filament\Contracts\Plugin;
+use Filament\Panel;
+use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Support\Facades\Blade;
+
+class ElhasbiyinThemePlugin implements Plugin
+{
+    protected string $brandName = 'CMS Portal El-Hasbiyin';
+    protected string $primaryColor = '#0b5e3f';
+    protected string $primaryHoverColor = '#084730';
+    protected ?string $logoPath = 'images/logo-info-elhasbiyin.png';
+    protected ?string $faviconPath = 'images/favicon.png';
+    protected string $brandLogoHeight = '2.5rem';
+    protected string $loginRouteSlug = 'masuk';
+    protected string $loginHeading = 'Selamat Datang';
+    protected string $loginSubheading = 'Masuk ke panel pengelolaan sistem kampus.';
+    protected string $heroBadge = 'Institut Islam El-Hasbiyin Muaro Jambi';
+    protected string $heroTitle = 'Sistem Manajemen Konten Institut Islam El-Hasbiyin';
+    protected string $heroDescription = 'Panel terpadu pengelolaan layanan informasi dan akademik sivitas akademika Institut Islam El-Hasbiyin Muaro Jambi.';
+    protected string|Closure|null $loginBackgroundUrl = null;
+    protected string|Closure|null $siteUrl = null;
+    protected string $siteButtonLabel = 'Lihat Situs';
+    protected bool $enableProfile = true;
+
+    /** @var array<string, string> */
+    protected array $footerLinks = [
+        'El-Hasbiyin' => 'https://elhasbiyin.ac.id/',
+        'Arsip Berita' => 'https://info.elhasbiyin.ac.id/',
+    ];
+
+    public static function make(): static
+    {
+        return app(static::class);
+    }
+
+    public static function get(): static
+    {
+        /** @var static $plugin */
+        $plugin = filament(app(static::class)->getId());
+
+        return $plugin;
+    }
+
+    public function getId(): string
+    {
+        return 'elhasbiyin-theme';
+    }
+
+    public function brandName(string $name): static
+    {
+        $this->brandName = $name;
+
+        return $this;
+    }
+
+    public function logoPath(string $path): static
+    {
+        $this->logoPath = $path;
+
+        return $this;
+    }
+
+    public function faviconPath(string $path): static
+    {
+        $this->faviconPath = $path;
+
+        return $this;
+    }
+
+    public function loginRouteSlug(string $slug): static
+    {
+        $this->loginRouteSlug = $slug;
+
+        return $this;
+    }
+
+    public function loginHeading(string $heading): static
+    {
+        $this->loginHeading = $heading;
+
+        return $this;
+    }
+
+    public function loginSubheading(string $subheading): static
+    {
+        $this->loginSubheading = $subheading;
+
+        return $this;
+    }
+
+    public function heroBadge(string $badge): static
+    {
+        $this->heroBadge = $badge;
+
+        return $this;
+    }
+
+    public function heroTitle(string $title): static
+    {
+        $this->heroTitle = $title;
+
+        return $this;
+    }
+
+    public function heroDescription(string $description): static
+    {
+        $this->heroDescription = $description;
+
+        return $this;
+    }
+
+    public function loginBackgroundUrl(string|Closure|null $url): static
+    {
+        $this->loginBackgroundUrl = $url;
+
+        return $this;
+    }
+
+    public function siteUrl(string|Closure|null $url, string $label = 'Lihat Situs'): static
+    {
+        $this->siteUrl = $url;
+        $this->siteButtonLabel = $label;
+
+        return $this;
+    }
+
+    /**
+     * @param  array<string, string>  $links
+     */
+    public function footerLinks(array $links): static
+    {
+        $this->footerLinks = $links;
+
+        return $this;
+    }
+
+    public function profile(bool $condition = true): static
+    {
+        $this->enableProfile = $condition;
+
+        return $this;
+    }
+
+    public function getBrandName(): string
+    {
+        return $this->brandName;
+    }
+
+    public function getLoginHeading(): string
+    {
+        return $this->loginHeading;
+    }
+
+    public function getLoginSubheading(): string
+    {
+        return $this->loginSubheading;
+    }
+
+    public function register(Panel $panel): void
+    {
+        $panel
+            ->brandName($this->brandName)
+            ->brandLogo(asset($this->logoPath))
+            ->brandLogoHeight($this->brandLogoHeight)
+            ->favicon(asset($this->faviconPath))
+            ->sidebarCollapsibleOnDesktop()
+            ->login(Login::class)
+            ->loginRouteSlug($this->loginRouteSlug)
+            ->colors([
+                'primary' => Color::hex($this->primaryColor),
+            ])
+            ->widgets([]);
+
+        if ($this->enableProfile) {
+            $panel->profile();
+        }
+
+        $panelId = $panel->getId();
+        $loginRouteName = "filament.{$panelId}.auth.login";
+
+        $panel
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): string => $this->renderCustomStyles($loginRouteName),
+            )
+            ->renderHook(
+                PanelsRenderHook::SIMPLE_LAYOUT_START,
+                fn (): string => $this->renderLoginHeroPanel($loginRouteName),
+            )
+            ->renderHook(
+                PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
+                fn (): string => $this->renderMobileLoginLinks(),
+            );
+
+        if ($this->siteUrl !== null) {
+            $panel->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                fn (): string => Blade::render(
+                    '<x-filament::button tag="a" :href="$url" target="_blank" rel="noopener noreferrer" color="gray" size="sm" icon="bi-box-arrow-up-right" outlined>{{ $label }}</x-filament::button>',
+                    [
+                        'url' => $this->resolveValue($this->siteUrl) ?: url('/'),
+                        'label' => $this->siteButtonLabel,
+                    ]
+                ),
+            );
+        }
+    }
+
+    public function boot(Panel $panel): void
+    {
+        //
+    }
+
+    protected function resolveValue(string|Closure|null $value): ?string
+    {
+        if ($value instanceof Closure) {
+            try {
+                return (string) $value();
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        return $value;
+    }
+
+    protected function renderCustomStyles(string $loginRouteName): string
+    {
+        $isLogin = request()->routeIs($loginRouteName);
+        $bgUrl = $this->resolveValue($this->loginBackgroundUrl) ?: asset('images/campus-bg.jpg');
+        $campusBg = e($bgUrl);
+        $primary = $this->primaryColor;
+        $primaryHover = $this->primaryHoverColor;
+
+        $baseStyles = "
+            .fi-btn.fi-color-primary:not(.fi-outlined),
+            button.fi-color-primary:not(.fi-outlined),
+            a.fi-btn.fi-color-primary:not(.fi-outlined) {
+                background-color: {$primary} !important;
+                color: #ffffff !important;
+            }
+            .fi-btn.fi-color-primary:not(.fi-outlined):hover,
+            button.fi-color-primary:not(.fi-outlined):hover,
+            a.fi-btn.fi-color-primary:not(.fi-outlined):hover {
+                background-color: {$primaryHover} !important;
+                color: #ffffff !important;
+            }
+            .fi-btn.fi-color-primary:not(.fi-outlined) svg,
+            a.fi-btn.fi-color-primary:not(.fi-outlined) svg {
+                color: #ffffff !important;
+            }
+            .dark img.fi-logo,
+            .dark .fi-logo > img,
+            .dark .fi-simple-header img {
+                filter: brightness(0) invert(1);
+            }
+        ";
+
+        if (! $isLogin) {
+            return "<style>{$baseStyles}</style>";
+        }
+
+        $loginStyles = "
+            .fi-simple-layout {
+                display: grid !important;
+                grid-template-columns: 1fr;
+                align-items: stretch !important;
+                min-height: 100vh !important;
+                padding: 0 !important;
+                box-sizing: border-box;
+            }
+            .cms-login-hero {
+                display: none;
+            }
+            .fi-simple-main-ctn {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                min-height: 100vh !important;
+                padding: 2rem 1.5rem !important;
+                width: 100% !important;
+                box-sizing: border-box;
+            }
+            .fi-simple-main {
+                max-width: 26rem !important;
+                width: 100% !important;
+                margin: 0 auto !important;
+            }
+            .cms-login-mobile-links {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.75rem;
+                margin-top: 1.5rem;
+                padding-top: 1rem;
+                border-top: 1px solid rgba(15, 23, 42, 0.08);
+                font-size: 0.8125rem;
+            }
+            .dark .cms-login-mobile-links {
+                border-top-color: rgba(255, 255, 255, 0.1);
+            }
+            .cms-login-mobile-links a {
+                color: {$primary};
+                font-weight: 600;
+                text-decoration: none;
+            }
+            .dark .cms-login-mobile-links a {
+                color: #34d399;
+            }
+            .cms-login-mobile-links a:hover {
+                text-decoration: underline;
+            }
+            @media (min-width: 1024px) {
+                .fi-simple-layout {
+                    grid-template-columns: 1.15fr 1fr !important;
+                }
+                .fi-simple-header .fi-logo {
+                    display: none !important;
+                }
+                .cms-login-mobile-links {
+                    display: none !important;
+                }
+                .cms-login-hero {
+                    display: flex !important;
+                    flex-direction: column;
+                    justify-content: space-between;
+                    position: relative;
+                    min-height: 100vh !important;
+                    height: 100% !important;
+                    align-self: stretch !important;
+                    padding: 3rem;
+                    box-sizing: border-box;
+                    color: #ffffff;
+                    background-image:
+                        linear-gradient(155deg, rgba(11, 94, 63, 0.72) 0%, rgba(4, 26, 19, 0.88) 100%),
+                        url('{$campusBg}');
+                    background-size: cover;
+                    background-position: center;
+                    overflow: hidden;
+                }
+            }
+            .cms-login-hero-logo {
+                height: 2.75rem;
+                width: auto;
+                object-fit: contain;
+                filter: brightness(0) invert(1);
+            }
+            .cms-login-hero-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.45rem;
+                padding: 0.35rem 0.85rem;
+                border-radius: 9999px;
+                background: rgba(255, 255, 255, 0.16);
+                border: 1px solid rgba(255, 255, 255, 0.26);
+                backdrop-filter: blur(6px);
+                font-size: 0.8125rem;
+                font-weight: 600;
+                letter-spacing: 0.02em;
+                margin-bottom: 1.25rem;
+            }
+            .cms-login-hero-title {
+                font-size: 2rem;
+                font-weight: 700;
+                line-height: 1.25;
+                margin: 0 0 1rem 0;
+                color: #ffffff;
+                text-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+            }
+            .cms-login-hero-desc {
+                font-size: 0.95rem;
+                line-height: 1.7;
+                color: rgba(255, 255, 255, 0.88);
+                max-width: 30rem;
+                margin: 0;
+                text-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
+            }
+            .cms-login-hero-footer {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 1rem;
+                padding-top: 1.5rem;
+                border-top: 1px solid rgba(255, 255, 255, 0.16);
+                font-size: 0.8125rem;
+                color: rgba(255, 255, 255, 0.8);
+            }
+            .cms-login-hero-links {
+                display: inline-flex;
+                align-items: center;
+                gap: 1rem;
+                flex-wrap: wrap;
+            }
+            .cms-login-hero-link {
+                color: rgba(255, 255, 255, 0.85);
+                text-decoration: none;
+                font-weight: 600;
+                display: inline-flex;
+                align-items: center;
+                gap: 0.35rem;
+                transition: color 0.15s ease;
+            }
+            .cms-login-hero-link:hover {
+                color: #ffffff;
+                text-decoration: underline;
+            }
+        ";
+
+        return "<style>{$baseStyles}{$loginStyles}</style>";
+    }
+
+    protected function renderLoginHeroPanel(string $loginRouteName): string
+    {
+        if (! request()->routeIs($loginRouteName)) {
+            return '';
+        }
+
+        $logoUrl = e(asset($this->logoPath));
+        $badge = e($this->heroBadge);
+        $title = e($this->heroTitle);
+        $desc = e($this->heroDescription);
+        $year = date('Y');
+        $linksHtml = $this->buildFooterLinksHtml('cms-login-hero-link', '0.4');
+
+        return <<<HTML
+        <aside class="cms-login-hero" aria-label="Identitas Portal El-Hasbiyin">
+            <div>
+                <img src="{$logoUrl}" alt="Institut Islam El-Hasbiyin Muaro Jambi" class="cms-login-hero-logo" />
+            </div>
+            <div>
+                <span class="cms-login-hero-badge">{$badge}</span>
+                <h1 class="cms-login-hero-title">{$title}</h1>
+                <p class="cms-login-hero-desc">{$desc}</p>
+            </div>
+            <div class="cms-login-hero-footer">
+                <span>&copy; {$year} Institut Islam El-Hasbiyin Muaro Jambi</span>
+                <div class="cms-login-hero-links">{$linksHtml}</div>
+            </div>
+        </aside>
+        HTML;
+    }
+
+    protected function renderMobileLoginLinks(): string
+    {
+        if (empty($this->footerLinks)) {
+            return '';
+        }
+
+        $linksHtml = $this->buildFooterLinksHtml('', '0.35');
+
+        return "<div class=\"cms-login-mobile-links\">{$linksHtml}</div>";
+    }
+
+    protected function buildFooterLinksHtml(string $linkClass, string $sepOpacity): string
+    {
+        $items = [];
+        $classAttr = $linkClass !== '' ? " class=\"{$linkClass}\"" : '';
+        foreach ($this->footerLinks as $label => $url) {
+            $safeUrl = e($url);
+            $safeLabel = e($label);
+            $items[] = "<a href=\"{$safeUrl}\" target=\"_blank\" rel=\"noopener noreferrer\"{$classAttr}>{$safeLabel}</a>";
+        }
+
+        return implode("<span style=\"opacity: {$sepOpacity};\">|</span>", $items);
+    }
+}
