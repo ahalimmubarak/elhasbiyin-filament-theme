@@ -216,7 +216,7 @@ class ElhasbiyinThemePlugin implements Plugin
             $panel->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,
                 fn (): string => Blade::render(
-                    '<x-filament::button tag="a" :href="$url" target="_blank" rel="noopener noreferrer" color="gray" size="sm" icon="bi-box-arrow-up-right" outlined>{{ $label }}</x-filament::button>',
+                    '<x-filament::button tag="a" :href="$url" target="_blank" rel="noopener noreferrer" color="gray" size="sm" icon="bi-box-arrow-up-right" outlined class="cms-site-btn" :title="$label" :aria-label="$label"><span class="cms-site-btn-label">{{ $label }}</span></x-filament::button>',
                     [
                         'url' => $this->resolveValue($this->siteUrl) ?: url('/'),
                         'label' => $this->siteButtonLabel,
@@ -313,9 +313,9 @@ class ElhasbiyinThemePlugin implements Plugin
                 background-color: {$primary} !important;
                 color: #ffffff !important;
             }
-            .fi-btn.fi-color-primary:not(.fi-outlined):hover,
-            button.fi-color-primary:not(.fi-outlined):hover,
-            a.fi-btn.fi-color-primary:not(.fi-outlined):hover {
+            .fi-btn.fi-color-primary:not(.fi-outlined):hover:not(:disabled):not([aria-disabled='true']),
+            button.fi-color-primary:not(.fi-outlined):hover:not(:disabled):not([aria-disabled='true']),
+            a.fi-btn.fi-color-primary:not(.fi-outlined):hover:not(:disabled):not([aria-disabled='true']) {
                 background-color: {$primaryHover} !important;
                 color: #ffffff !important;
             }
@@ -327,6 +327,17 @@ class ElhasbiyinThemePlugin implements Plugin
             .dark .fi-logo > img,
             .dark .fi-simple-header img {
                 filter: brightness(0) invert(1);
+            }
+            @media (max-width: 639px) {
+                .cms-site-btn .fi-btn-label,
+                .cms-site-btn .cms-site-btn-label {
+                    display: none !important;
+                }
+                .cms-site-btn {
+                    padding-left: 0.5rem !important;
+                    padding-right: 0.5rem !important;
+                    gap: 0 !important;
+                }
             }
         ";
 
@@ -340,6 +351,7 @@ class ElhasbiyinThemePlugin implements Plugin
                 grid-template-columns: 1fr;
                 align-items: stretch !important;
                 min-height: 100vh !important;
+                min-height: 100dvh !important;
                 padding: 0 !important;
                 box-sizing: border-box;
             }
@@ -351,7 +363,8 @@ class ElhasbiyinThemePlugin implements Plugin
                 align-items: center !important;
                 justify-content: center !important;
                 min-height: 100vh !important;
-                padding: 2rem 1.5rem !important;
+                min-height: 100dvh !important;
+                padding: 1rem 1.25rem !important;
                 width: 100% !important;
                 box-sizing: border-box;
             }
@@ -367,8 +380,8 @@ class ElhasbiyinThemePlugin implements Plugin
                 align-items: center;
                 justify-content: center;
                 gap: 0.5rem;
-                margin-top: 1.5rem;
-                padding-top: 1.125rem;
+                margin-top: 1.125rem;
+                padding-top: 0.875rem;
                 border-top: 1px solid rgba(15, 23, 42, 0.08);
             }
             .dark .cms-login-mobile-links {
@@ -378,7 +391,8 @@ class ElhasbiyinThemePlugin implements Plugin
                 display: inline-flex;
                 align-items: center;
                 white-space: nowrap;
-                padding: 0.35rem 0.8rem;
+                min-height: 2.25rem;
+                padding: 0.45rem 0.9rem;
                 border-radius: 9999px;
                 background: rgba(11, 94, 63, 0.08);
                 border: 1px solid rgba(11, 94, 63, 0.14);
@@ -393,6 +407,10 @@ class ElhasbiyinThemePlugin implements Plugin
                 color: #ffffff;
                 text-decoration: none;
             }
+            .cms-login-mobile-links a:focus-visible {
+                outline: 2px solid {$primary};
+                outline-offset: 2px;
+            }
             .dark .cms-login-mobile-links a {
                 background: rgba(52, 211, 153, 0.12);
                 border-color: rgba(52, 211, 153, 0.22);
@@ -403,9 +421,15 @@ class ElhasbiyinThemePlugin implements Plugin
                 border-color: {$primary};
                 color: #ffffff;
             }
+            .dark .cms-login-mobile-links a:focus-visible {
+                outline-color: #34d399;
+            }
             @media (min-width: 1024px) {
                 .fi-simple-layout {
                     grid-template-columns: 1.15fr 1fr !important;
+                }
+                .fi-simple-main-ctn {
+                    padding: 2rem 1.5rem !important;
                 }
                 .fi-simple-header .fi-logo {
                     display: none !important;
@@ -417,13 +441,16 @@ class ElhasbiyinThemePlugin implements Plugin
                     display: flex !important;
                     flex-direction: column;
                     justify-content: space-between;
+                    gap: 2rem;
                     position: relative;
                     min-height: 100vh !important;
+                    min-height: 100dvh !important;
                     height: 100% !important;
                     align-self: stretch !important;
                     padding: 3rem;
                     box-sizing: border-box;
                     color: #ffffff;
+                    background-color: {$primary};
                     background-image:
                         linear-gradient(155deg, rgba(11, 94, 63, 0.72) 0%, rgba(4, 26, 19, 0.88) 100%),
                         url('{$campusBg}');
@@ -470,9 +497,10 @@ class ElhasbiyinThemePlugin implements Plugin
             }
             .cms-login-hero-footer {
                 display: flex;
+                flex-wrap: wrap;
                 align-items: center;
                 justify-content: space-between;
-                gap: 1rem;
+                gap: 0.5rem 1rem;
                 padding-top: 1.5rem;
                 border-top: 1px solid rgba(255, 255, 255, 0.16);
                 font-size: 0.8125rem;
@@ -497,6 +525,11 @@ class ElhasbiyinThemePlugin implements Plugin
             .cms-login-hero-link:hover {
                 color: #ffffff;
                 text-decoration: underline;
+            }
+            .cms-login-hero-link:focus-visible {
+                outline: 2px solid #ffffff;
+                outline-offset: 3px;
+                border-radius: 0.25rem;
             }
         ";
 
