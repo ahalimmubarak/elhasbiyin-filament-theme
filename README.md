@@ -29,9 +29,10 @@ Paket desain sistem resmi **Filament v5** untuk seluruh panel admin di lingkunga
 ### 2. Instal Paket & Publish Aset
 ```bash
 composer update elhasbiyin/filament-theme
-php artisan vendor:publish --tag=elhasbiyin-theme-assets
+php artisan vendor:publish --tag=elhasbiyin-theme-assets --force
 php artisan icons:cache
 ```
+Aset tema (logo default, favicon, dan background kampus) akan disalin ke `public/vendor/elhasbiyin-theme/` sehingga tidak bentrok dengan folder `public/images/` milik proyek.
 
 ### 3. Daftarkan Plugin di `AdminPanelProvider.php`
 ```php
@@ -68,15 +69,15 @@ public function panel(Panel $panel): Panel
 | Method | Default | Keterangan |
 | :--- | :--- | :--- |
 | `brandName(string)` | `'CMS Portal El-Hasbiyin'` | Nama panel admin & title halaman login |
-| `logoPath(string)` | `'images/logo-info-elhasbiyin.png'` | Path relatif logo di folder `public/` |
-| `faviconPath(string)` | `'images/favicon.png'` | Path relatif favicon di folder `public/` |
+| `logoPath(string\|Closure\|null)` | `'vendor/elhasbiyin-theme/logo-elhasbiyin.png'` | Logo default bersama semua portal (mendukung path relatif `public/`, URL absolut, atau Closure dinamis; fallback otomatis ke `images/logo-info-elhasbiyin.png` jika aset belum dipublish ulang) |
+| `faviconPath(string\|Closure\|null)` | `'vendor/elhasbiyin-theme/favicon.png'` | Favicon default seluruh portal (mendukung path relatif `public/`, URL absolut, atau Closure dinamis; fallback otomatis ke `images/favicon.png` jika aset belum dipublish ulang) |
 | `loginRouteSlug(string)` | `'masuk'` | Slug URL login (mis. `/portal-pmb/masuk`) |
 | `loginHeading(string)` | `'Selamat Datang'` | Judul di atas form login |
 | `loginSubheading(string)` | `'Masuk ke panel pengelolaan sistem kampus.'` | Subjudul form login |
 | `heroBadge(string)` | `'Institut Islam El-Hasbiyin Muaro Jambi'` | Badge kecil di panel kiri login |
 | `heroTitle(string)` | `'Sistem Manajemen Konten Institut Islam El-Hasbiyin'` | Judul besar panel kiri login |
 | `heroDescription(string)` | *(deskripsi singkat portal)* | Paragraf deskripsi panel kiri login |
-| `loginBackgroundUrl(string\|Closure\|null)` | `asset('images/campus-bg.jpg')` | URL gambar latar panel kiri (mendukung Closure dinamis dari DB) |
+| `loginBackgroundUrl(string\|Closure\|null)` | `asset('vendor/elhasbiyin-theme/campus-bg.jpg')` | URL/path gambar latar panel kiri (mendukung path relatif, URL absolut, atau Closure dinamis dari DB) |
 | `siteUrl(string\|Closure\|null, string $label)` | `null` | Tombol **Lihat Situs** di samping kiri menu akun |
 | `footerLinks(array)` | `['El-Hasbiyin' => ..., 'Arsip Berita' => ...]` | Daftar link di footer panel kiri & mobile login |
 | `profile(bool)` | `true` | Aktifkan menu Edit Profil & Ganti Password |
@@ -96,6 +97,7 @@ git push origin main --tags
 ### 2. Memperbarui proyek yang memakai tema (`info`, `pmb`, dll.)
 ```bash
 composer update elhasbiyin/filament-theme
+php artisan vendor:publish --tag=elhasbiyin-theme-assets --force
 php artisan optimize:clear
 php artisan icons:cache
 ```

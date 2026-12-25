@@ -10,7 +10,7 @@ class ElhasbiyinThemeServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->publishes([
-            __DIR__ . '/../resources/images' => public_path('images'),
+            __DIR__ . '/../resources/images' => public_path('vendor/elhasbiyin-theme'),
         ], 'elhasbiyin-theme-assets');
 
         // Seragamkan seluruh ikon bawaan Filament Panel menggunakan Bootstrap Icons (bi-*)

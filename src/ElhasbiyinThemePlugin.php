@@ -12,11 +12,18 @@ use Illuminate\Support\Facades\Blade;
 
 class ElhasbiyinThemePlugin implements Plugin
 {
+    protected const DEFAULT_LOGO_PATH = 'vendor/elhasbiyin-theme/logo-elhasbiyin.png';
+    protected const LEGACY_LOGO_PATH = 'images/logo-info-elhasbiyin.png';
+    protected const DEFAULT_FAVICON_PATH = 'vendor/elhasbiyin-theme/favicon.png';
+    protected const LEGACY_FAVICON_PATH = 'images/favicon.png';
+    protected const DEFAULT_LOGIN_BG_PATH = 'vendor/elhasbiyin-theme/campus-bg.jpg';
+    protected const LEGACY_LOGIN_BG_PATH = 'images/campus-bg.jpg';
+
     protected string $brandName = 'CMS Portal El-Hasbiyin';
     protected string $primaryColor = '#0b5e3f';
     protected string $primaryHoverColor = '#084730';
-    protected ?string $logoPath = 'images/logo-info-elhasbiyin.png';
-    protected ?string $faviconPath = 'images/favicon.png';
+    protected string|Closure|null $logoPath = null;
+    protected string|Closure|null $faviconPath = null;
     protected string $brandLogoHeight = '2.5rem';
     protected string $loginRouteSlug = 'masuk';
     protected string $loginHeading = 'Selamat Datang';
@@ -60,14 +67,14 @@ class ElhasbiyinThemePlugin implements Plugin
         return $this;
     }
 
-    public function logoPath(string $path): static
+    public function logoPath(string|Closure|null $path): static
     {
         $this->logoPath = $path;
 
         return $this;
     }
 
-    public function faviconPath(string $path): static
+    public function faviconPath(string|Closure|null $path): static
     {
         $this->faviconPath = $path;
 
@@ -167,9 +174,7 @@ class ElhasbiyinThemePlugin implements Plugin
     {
         $panel
             ->brandName($this->brandName)
-            ->brandLogo(asset($this->logoPath))
             ->brandLogoHeight($this->brandLogoHeight)
-            ->favicon(asset($this->faviconPath))
             ->sidebarCollapsibleOnDesktop()
             ->login(Login::class)
             ->loginRouteSlug($this->loginRouteSlug)
@@ -177,6 +182,14 @@ class ElhasbiyinThemePlugin implements Plugin
                 'primary' => Color::hex($this->primaryColor),
             ])
             ->widgets([]);
+
+        if (! ($this->logoPath instanceof Closure)) {
+            $panel->brandLogo($this->resolveLogoUrl());
+        }
+
+        if (! ($this->faviconPath instanceof Closure)) {
+            $panel->favicon($this->resolveFaviconUrl());
+        }
 
         if ($this->enableProfile) {
             $panel->profile();
@@ -215,14 +228,68 @@ class ElhasbiyinThemePlugin implements Plugin
 
     public function boot(Panel $panel): void
     {
-        //
+        if ($this->logoPath instanceof Closure) {
+            $panel->brandLogo($this->resolveLogoUrl());
+        }
+
+        if ($this->faviconPath instanceof Closure) {
+            $panel->favicon($this->resolveFaviconUrl());
+        }
+    }
+
+    protected function resolveLogoUrl(): string
+    {
+        return $this->resolveAssetUrl(
+            $this->logoPath,
+            self::DEFAULT_LOGO_PATH,
+            self::LEGACY_LOGO_PATH,
+        );
+    }
+
+    protected function resolveFaviconUrl(): string
+    {
+        return $this->resolveAssetUrl(
+            $this->faviconPath,
+            self::DEFAULT_FAVICON_PATH,
+            self::LEGACY_FAVICON_PATH,
+        );
+    }
+
+    protected function resolveLoginBackgroundUrl(): string
+    {
+        return $this->resolveAssetUrl(
+            $this->loginBackgroundUrl,
+            self::DEFAULT_LOGIN_BG_PATH,
+            self::LEGACY_LOGIN_BG_PATH,
+        );
+    }
+
+    protected function resolveAssetUrl(string|Closure|null $value, string $defaultPath, ?string $legacyPath = null): string
+    {
+        $resolved = $this->resolveValue($value);
+
+        if ($resolved === null || trim($resolved) === '') {
+            if ($legacyPath !== null && ! is_file(public_path($defaultPath)) && is_file(public_path($legacyPath))) {
+                return asset($legacyPath);
+            }
+
+            return asset($defaultPath);
+        }
+
+        if (preg_match('/^(https?:\/\/|\/\/|data:)/i', $resolved) === 1) {
+            return $resolved;
+        }
+
+        return asset(ltrim($resolved, '/'));
     }
 
     protected function resolveValue(string|Closure|null $value): ?string
     {
         if ($value instanceof Closure) {
             try {
-                return (string) $value();
+                $result = $value();
+
+                return $result !== null ? (string) $result : null;
             } catch (\Throwable) {
                 return null;
             }
@@ -234,7 +301,7 @@ class ElhasbiyinThemePlugin implements Plugin
     protected function renderCustomStyles(string $loginRouteName): string
     {
         $isLogin = request()->routeIs($loginRouteName);
-        $bgUrl = $this->resolveValue($this->loginBackgroundUrl) ?: asset('images/campus-bg.jpg');
+        $bgUrl = $this->resolveLoginBackgroundUrl();
         $campusBg = e($bgUrl);
         $primary = $this->primaryColor;
         $primaryHover = $this->primaryHoverColor;
@@ -442,7 +509,7 @@ class ElhasbiyinThemePlugin implements Plugin
             return '';
         }
 
-        $logoUrl = e(asset($this->logoPath));
+        $logoUrl = e($this->resolveLogoUrl());
         $badge = e($this->heroBadge);
         $title = e($this->heroTitle);
         $desc = e($this->heroDescription);
