@@ -292,30 +292,49 @@ class ElhasbiyinThemePlugin implements Plugin
                 max-width: 26rem !important;
                 width: 100% !important;
                 margin: 0 auto !important;
+                border-radius: 0.75rem !important;
             }
             .cms-login-mobile-links {
                 display: flex;
+                flex-wrap: wrap;
                 align-items: center;
                 justify-content: center;
-                gap: 0.75rem;
+                gap: 0.5rem;
                 margin-top: 1.5rem;
-                padding-top: 1rem;
+                padding-top: 1.125rem;
                 border-top: 1px solid rgba(15, 23, 42, 0.08);
-                font-size: 0.8125rem;
             }
             .dark .cms-login-mobile-links {
                 border-top-color: rgba(255, 255, 255, 0.1);
             }
             .cms-login-mobile-links a {
+                display: inline-flex;
+                align-items: center;
+                white-space: nowrap;
+                padding: 0.35rem 0.8rem;
+                border-radius: 9999px;
+                background: rgba(11, 94, 63, 0.08);
+                border: 1px solid rgba(11, 94, 63, 0.14);
                 color: {$primary};
+                font-size: 0.75rem;
                 font-weight: 600;
+                text-decoration: none;
+                transition: background-color 0.15s ease, color 0.15s ease;
+            }
+            .cms-login-mobile-links a:hover {
+                background: {$primary};
+                color: #ffffff;
                 text-decoration: none;
             }
             .dark .cms-login-mobile-links a {
+                background: rgba(52, 211, 153, 0.12);
+                border-color: rgba(52, 211, 153, 0.22);
                 color: #34d399;
             }
-            .cms-login-mobile-links a:hover {
-                text-decoration: underline;
+            .dark .cms-login-mobile-links a:hover {
+                background: {$primary};
+                border-color: {$primary};
+                color: #ffffff;
             }
             @media (min-width: 1024px) {
                 .fi-simple-layout {
@@ -402,6 +421,7 @@ class ElhasbiyinThemePlugin implements Plugin
                 color: rgba(255, 255, 255, 0.85);
                 text-decoration: none;
                 font-weight: 600;
+                white-space: nowrap;
                 display: inline-flex;
                 align-items: center;
                 gap: 0.35rem;
@@ -453,9 +473,14 @@ class ElhasbiyinThemePlugin implements Plugin
             return '';
         }
 
-        $linksHtml = $this->buildFooterLinksHtml('', '0.35');
+        $items = [];
+        foreach ($this->footerLinks as $label => $url) {
+            $safeUrl = e($url);
+            $safeLabel = e($label);
+            $items[] = "<a href=\"{$safeUrl}\" target=\"_blank\" rel=\"noopener noreferrer\">{$safeLabel}</a>";
+        }
 
-        return "<div class=\"cms-login-mobile-links\">{$linksHtml}</div>";
+        return '<div class="cms-login-mobile-links">' . implode('', $items) . '</div>';
     }
 
     protected function buildFooterLinksHtml(string $linkClass, string $sepOpacity): string
