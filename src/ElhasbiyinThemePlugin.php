@@ -183,14 +183,6 @@ class ElhasbiyinThemePlugin implements Plugin
             ])
             ->widgets([]);
 
-        if (! ($this->logoPath instanceof Closure)) {
-            $panel->brandLogo($this->resolveLogoUrl());
-        }
-
-        if (! ($this->faviconPath instanceof Closure)) {
-            $panel->favicon($this->resolveFaviconUrl());
-        }
-
         if ($this->enableProfile) {
             $panel->profile();
         }
@@ -228,11 +220,11 @@ class ElhasbiyinThemePlugin implements Plugin
 
     public function boot(Panel $panel): void
     {
-        if ($this->logoPath instanceof Closure) {
+        if ($panel->getBrandLogo() === null) {
             $panel->brandLogo($this->resolveLogoUrl());
         }
 
-        if ($this->faviconPath instanceof Closure) {
+        if ($panel->getFavicon() === null) {
             $panel->favicon($this->resolveFaviconUrl());
         }
     }
@@ -270,17 +262,34 @@ class ElhasbiyinThemePlugin implements Plugin
 
         if ($resolved === null || trim($resolved) === '') {
             if ($legacyPath !== null && ! is_file(public_path($defaultPath)) && is_file(public_path($legacyPath))) {
-                return asset($legacyPath);
+                return $this->versionedAssetUrl($legacyPath);
             }
 
-            return asset($defaultPath);
+            return $this->versionedAssetUrl($defaultPath);
         }
 
         if (preg_match('/^(https?:\/\/|\/\/|data:)/i', $resolved) === 1) {
             return $resolved;
         }
 
-        return asset(ltrim($resolved, '/'));
+        return $this->versionedAssetUrl($resolved);
+    }
+
+    protected function versionedAssetUrl(string $relativePath): string
+    {
+        $cleanPath = ltrim($relativePath, '/');
+        $url = asset($cleanPath);
+        $fullPath = public_path($cleanPath);
+
+        if (is_file($fullPath)) {
+            $version = filemtime($fullPath);
+
+            if ($version !== false) {
+                return $url . '?v=' . $version;
+            }
+        }
+
+        return $url;
     }
 
     protected function resolveValue(string|Closure|null $value): ?string
